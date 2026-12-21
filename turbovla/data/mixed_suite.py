@@ -123,10 +123,12 @@ class LiberoMixedRLDSDataset(_BaseLiberoRLDSDataset):
             epoch_seed = base_seed + epoch
             rng = np.random.default_rng(epoch_seed)
             step_buffer = []
+            epoch_steps = 0
 
             for episode in self._iter_mixed_episodes(epoch_seed, self.rank, self.world_size, worker_info):
                 steps = list(episode["steps"])
                 episode_len = len(steps)
+                epoch_steps += episode_len
                 step_indices = list(range(episode_len))
 
                 if self.shuffle_steps_within_episode:
@@ -141,6 +143,9 @@ class LiberoMixedRLDSDataset(_BaseLiberoRLDSDataset):
                 else:
                     for t in step_indices:
                         yield self._build_step_sample(steps, t, episode_len)
+
+            if epoch_steps == 0:
+                return
 
             while len(step_buffer) > 0:
                 out_idx = int(rng.integers(0, len(step_buffer)))
